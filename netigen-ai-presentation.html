@@ -1,0 +1,1128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Netigen AI – Decision Intelligence Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #04060f;
+    --bg2: #080d1a;
+    --card: #0d1526;
+    --border: rgba(99,179,255,0.12);
+    --accent: #3b82f6;
+    --accent2: #06b6d4;
+    --accent3: #818cf8;
+    --gold: #f59e0b;
+    --text: #e8f0ff;
+    --muted: #7a8aaa;
+    --glow: rgba(59,130,246,0.25);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html, body {
+    height: 100%;
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    overflow: hidden;
+  }
+
+  /* ── Slide Container ── */
+  .deck {
+    width: 100vw;
+    height: 100vh;
+    position: relative;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 60px 80px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.6s cubic-bezier(.4,0,.2,1), transform 0.6s cubic-bezier(.4,0,.2,1);
+    transform: translateX(60px);
+    overflow: hidden;
+  }
+
+  .slide.active {
+    opacity: 1;
+    pointer-events: all;
+    transform: translateX(0);
+  }
+
+  .slide.exit {
+    opacity: 0;
+    transform: translateX(-60px);
+  }
+
+  /* ── Background grid ── */
+  .slide::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(59,130,246,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59,130,246,0.04) 1px, transparent 1px);
+    background-size: 60px 60px;
+    pointer-events: none;
+  }
+
+  /* ── Orb glow backgrounds ── */
+  .orb {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(90px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .orb-blue  { width: 500px; height: 500px; background: rgba(59,130,246,0.18); }
+  .orb-cyan  { width: 350px; height: 350px; background: rgba(6,182,212,0.14); }
+  .orb-indigo{ width: 400px; height: 400px; background: rgba(129,140,248,0.12); }
+
+  /* ── Slide content ── */
+  .slide-inner {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 1100px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+  }
+
+  /* ── Slide label ── */
+  .slide-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 3.5px;
+    text-transform: uppercase;
+    color: var(--accent2);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .slide-label::before {
+    content: '';
+    width: 30px; height: 2px;
+    background: var(--accent2);
+    display: inline-block;
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(2.8rem, 5vw, 4.8rem);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -1px;
+  }
+  h1 span { background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 60%, var(--accent3) 100%);
+             -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+  h2 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1.8rem, 3vw, 2.8rem);
+    font-weight: 700;
+    line-height: 1.15;
+  }
+  h2 span { background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+             -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+  .subtitle {
+    font-size: 1.2rem;
+    font-weight: 300;
+    color: var(--muted);
+    max-width: 680px;
+    line-height: 1.65;
+  }
+
+  /* ── Callout pill ── */
+  .callout {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    background: linear-gradient(135deg, rgba(59,130,246,0.15), rgba(6,182,212,0.08));
+    border: 1px solid rgba(59,130,246,0.3);
+    border-radius: 6px;
+    padding: 12px 22px;
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--accent2);
+    width: fit-content;
+    backdrop-filter: blur(6px);
+  }
+  .callout .arrow { font-size: 1.1rem; }
+
+  /* ── Grid of cards ── */
+  .cards {
+    display: grid;
+    gap: 16px;
+  }
+  .cards-2 { grid-template-columns: repeat(2, 1fr); }
+  .cards-3 { grid-template-columns: repeat(3, 1fr); }
+  .cards-4 { grid-template-columns: repeat(4, 1fr); }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 22px 26px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+  .card:hover {
+    border-color: rgba(99,179,255,0.3);
+    box-shadow: 0 0 30px rgba(59,130,246,0.12);
+  }
+  .card::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .card:hover::after { opacity: 1; }
+
+  .card-icon {
+    font-size: 1.6rem;
+    margin-bottom: 10px;
+    display: block;
+  }
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+  .card-desc {
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+
+  /* ── Bullet list ── */
+  .bullets {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .bullets li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    font-size: 1rem;
+    color: #c8d4f0;
+    line-height: 1.5;
+  }
+  .bullets li::before {
+    content: '';
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent2);
+    margin-top: 8px;
+    flex-shrink: 0;
+    box-shadow: 0 0 8px var(--accent2);
+  }
+
+  /* ── Flow diagram ── */
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .flow-step {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .flow-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 22px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    position: relative;
+    overflow: hidden;
+    transition: all 0.3s;
+  }
+  .flow-box.highlight {
+    border-color: rgba(59,130,246,0.4);
+    background: linear-gradient(135deg, rgba(59,130,246,0.15), rgba(6,182,212,0.08));
+    color: var(--accent2);
+  }
+  .flow-arrow {
+    color: var(--accent);
+    font-size: 1.3rem;
+    padding: 0 8px;
+    opacity: 0.7;
+  }
+
+  /* ── Three pillars ── */
+  .pillars {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 20px;
+  }
+  .pillar {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 30px 26px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .pillar-nexus  { border-top: 3px solid #3b82f6; }
+  .pillar-neuron { border-top: 3px solid #06b6d4; }
+  .pillar-naper  { border-top: 3px solid #818cf8; }
+
+  .pillar-badge {
+    font-family: 'Syne', sans-serif;
+    font-size: 1.3rem;
+    font-weight: 800;
+  }
+  .pillar-nexus  .pillar-badge { color: #3b82f6; }
+  .pillar-neuron .pillar-badge { color: #06b6d4; }
+  .pillar-naper  .pillar-badge { color: #818cf8; }
+
+  .pillar-role {
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .pillar ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .pillar ul li {
+    font-size: 0.85rem;
+    color: #aabbd4;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+  .pillar ul li::before { content: '›'; font-weight: 700; color: var(--accent2); }
+
+  /* ── Comparison table ── */
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+  }
+  .compare-col {
+    border-radius: 12px;
+    padding: 24px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .compare-col.others { background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.06); }
+  .compare-col.netigen {
+    background: linear-gradient(145deg, rgba(59,130,246,0.18), rgba(6,182,212,0.1));
+    border: 1px solid rgba(59,130,246,0.35);
+    box-shadow: 0 0 40px rgba(59,130,246,0.1);
+  }
+  .compare-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+  .compare-col.others .compare-label { color: var(--muted); }
+  .compare-col.netigen .compare-label { color: var(--accent2); }
+  .compare-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .compare-col.netigen .compare-title { color: var(--accent); }
+  .compare-item {
+    font-size: 0.83rem;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .compare-item .tag {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem;
+    flex-shrink: 0;
+  }
+  .tag.no  { background: rgba(239,68,68,0.2); color: #ef4444; }
+  .tag.yes { background: rgba(34,197,94,0.2); color: #22c55e; }
+
+  /* ── Two-col layout ── */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    align-items: start;
+  }
+
+  /* ── Problem cards ── */
+  .problem-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+  }
+  .problem-card {
+    background: var(--card);
+    border: 1px solid rgba(239,68,68,0.15);
+    border-radius: 12px;
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .problem-icon { font-size: 1.6rem; }
+  .problem-title { font-family: 'Syne', sans-serif; font-size: 0.9rem; font-weight: 700; color: #f87171; }
+  .problem-desc { font-size: 0.82rem; color: var(--muted); line-height: 1.5; }
+
+  /* ── Flow numbered ── */
+  .numbered-flow {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    position: relative;
+  }
+  .numbered-flow::before {
+    content: '';
+    position: absolute;
+    left: 18px; top: 24px; bottom: 24px;
+    width: 1px;
+    background: linear-gradient(to bottom, var(--accent), var(--accent2), var(--accent3));
+    opacity: 0.3;
+  }
+  .nf-step {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .nf-num {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem; font-weight: 800;
+    flex-shrink: 0;
+    box-shadow: 0 0 16px var(--glow);
+  }
+  .nf-content { padding-top: 6px; }
+  .nf-title { font-family: 'Syne', sans-serif; font-size: 0.95rem; font-weight: 700; margin-bottom: 2px; }
+  .nf-desc { font-size: 0.83rem; color: var(--muted); }
+
+  /* ── Capabilities grid ── */
+  .cap-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+  }
+  .cap-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    transition: all 0.3s;
+  }
+  .cap-item:hover { border-color: rgba(59,130,246,0.3); box-shadow: 0 0 20px rgba(59,130,246,0.08); }
+  .cap-icon { font-size: 1.4rem; flex-shrink: 0; }
+  .cap-name { font-family: 'Syne', sans-serif; font-size: 0.88rem; font-weight: 700; margin-bottom: 3px; }
+  .cap-sub { font-size: 0.78rem; color: var(--muted); }
+
+  /* ── Final slide ── */
+  .closing-line {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(1rem, 1.8vw, 1.35rem);
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.6;
+    background: linear-gradient(135deg, var(--card) 0%, rgba(59,130,246,0.15) 100%);
+    border: 1px solid rgba(59,130,246,0.3);
+    border-radius: 14px;
+    padding: 28px 36px;
+    border-left: 4px solid var(--accent);
+    position: relative;
+  }
+  .closing-line::before {
+    content: '"';
+    position: absolute;
+    top: -10px; left: 16px;
+    font-size: 4rem;
+    color: var(--accent);
+    opacity: 0.3;
+    font-family: Georgia, serif;
+    line-height: 1;
+  }
+
+  /* ── Title slide specific ── */
+  .title-logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    color: var(--accent2);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .logo-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+  }
+
+  .tag-row {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+  .tag-pill {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 6px 14px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    background: rgba(255,255,255,0.03);
+  }
+  .tag-pill.active {
+    border-color: rgba(59,130,246,0.4);
+    color: var(--accent);
+    background: rgba(59,130,246,0.1);
+  }
+
+  /* ── Progress bar ── */
+  .progress-bar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 3px;
+    background: rgba(255,255,255,0.05);
+    z-index: 100;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    transition: width 0.4s ease;
+  }
+
+  /* ── Nav controls ── */
+  .nav {
+    position: fixed;
+    bottom: 30px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    z-index: 100;
+    background: rgba(8,13,26,0.85);
+    border: 1px solid var(--border);
+    border-radius: 50px;
+    padding: 10px 20px;
+    backdrop-filter: blur(16px);
+  }
+  .nav-btn {
+    width: 36px; height: 36px;
+    border-radius: 50%;
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+    transition: all 0.2s;
+  }
+  .nav-btn:hover { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 16px var(--glow); }
+  .nav-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .slide-counter {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--muted);
+    min-width: 60px;
+    text-align: center;
+  }
+
+  .nav-dots {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+  }
+  .nav-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--muted);
+    cursor: pointer;
+    transition: all 0.2s;
+    opacity: 0.4;
+  }
+  .nav-dot.active { background: var(--accent); width: 18px; border-radius: 3px; opacity: 1; }
+
+  /* ── Fullscreen hint ── */
+  .fs-hint {
+    position: fixed;
+    top: 20px; right: 20px;
+    font-size: 0.75rem;
+    color: var(--muted);
+    opacity: 0.5;
+    font-family: 'Syne', sans-serif;
+    letter-spacing: 1px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .kbd {
+    background: rgba(255,255,255,0.07);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-size: 0.72rem;
+  }
+
+  /* ── Slide number badge ── */
+  .slide-num-badge {
+    position: fixed;
+    top: 20px; left: 24px;
+    font-family: 'Syne', sans-serif;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 2px;
+    color: var(--muted);
+    opacity: 0.5;
+  }
+
+  @media (max-width: 900px) {
+    .slide { padding: 40px 32px; }
+    .two-col, .compare, .pillars, .cap-grid { grid-template-columns: 1fr; }
+    .cards-3, .cards-4 { grid-template-columns: repeat(2, 1fr); }
+    h1 { font-size: 2.2rem; }
+    h2 { font-size: 1.6rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="slide-num-badge" id="slideNumBadge">01 / 11</div>
+<div class="fs-hint"><span class="kbd">F</span> Fullscreen</div>
+
+<div class="deck" id="deck">
+
+  <!-- ===== SLIDE 1 ===== -->
+  <div class="slide active" data-slide="0">
+    <div class="orb orb-blue" style="top:-80px;left:-120px;"></div>
+    <div class="orb orb-cyan" style="bottom:0;right:0;"></div>
+    <div class="slide-inner" style="align-items:flex-start;">
+      <div class="title-logo">
+        <div class="logo-dot"></div>
+        Netigen AI
+      </div>
+      <h1>Decision<br><span>Intelligence</span><br>Platform</h1>
+      <p class="subtitle" style="max-width:560px;">Transforming Enterprise Data into Trusted, Actionable Decisions</p>
+      <div class="tag-row">
+        <span class="tag-pill active">AI-Driven Reasoning</span>
+        <span class="tag-pill">Real-Time Intelligence</span>
+        <span class="tag-pill">Action-Oriented</span>
+        <span class="tag-pill">Enterprise-Grade</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 2 ===== -->
+  <div class="slide" data-slide="1">
+    <div class="orb orb-indigo" style="top:-60px;right:-80px;"></div>
+    <div class="slide-inner">
+      <div class="slide-label">What is Netigen AI?</div>
+      <h2>Enterprise-grade <span>Decision Intelligence</span></h2>
+      <div class="two-col">
+        <div>
+          <p class="subtitle" style="font-size:0.95rem;margin-bottom:20px;">An enterprise platform that transforms fragmented business data into clear, explainable, and actionable decisions — going beyond traditional analytics.</p>
+          <div class="cards cards-2" style="gap:12px;">
+            <div class="card"><span class="card-icon">🤖</span><div class="card-title">AI-Driven Reasoning</div><div class="card-desc">Reasoning engine, not just analysis</div></div>
+            <div class="card"><span class="card-icon">🏢</span><div class="card-title">Business Context</div><div class="card-desc">Understands KPIs & business rules</div></div>
+            <div class="card"><span class="card-icon">⚡</span><div class="card-title">Real-Time Intel</div><div class="card-desc">Live data processing pipeline</div></div>
+            <div class="card"><span class="card-icon">🎯</span><div class="card-title">Action-Oriented</div><div class="card-desc">Delivers decisions, not just reports</div></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;justify-content:center;gap:12px;">
+          <div class="flow" style="flex-direction:column;gap:0;">
+            <div class="flow-box" style="width:100%;text-align:center;margin:0;">📊 Data</div>
+            <div style="text-align:center;color:var(--accent);padding:6px;font-size:1.3rem;">↓</div>
+            <div class="flow-box" style="width:100%;text-align:center;margin:0;">💡 Insight</div>
+            <div style="text-align:center;color:var(--accent);padding:6px;font-size:1.3rem;">↓</div>
+            <div class="flow-box highlight" style="width:100%;text-align:center;margin:0;">✅ Decision</div>
+            <div style="text-align:center;color:var(--accent);padding:6px;font-size:1.3rem;">↓</div>
+            <div class="flow-box" style="width:100%;text-align:center;margin:0;border-color:rgba(34,197,94,0.4);color:#22c55e;">🚀 Action</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 3 ===== -->
+  <div class="slide" data-slide="2">
+    <div class="orb orb-blue" style="bottom:-100px;left:-80px;"></div>
+    <div class="slide-inner">
+      <div class="slide-label">Problem We Solve</div>
+      <h2>Organizations don't lack data —<br>they lack <span>decision clarity</span></h2>
+      <div class="problem-grid">
+        <div class="problem-card">
+          <div class="problem-icon">🧩</div>
+          <div class="problem-title">Fragmented Data</div>
+          <div class="problem-desc">Data siloed across multiple systems with no unified decision layer.</div>
+        </div>
+        <div class="problem-card">
+          <div class="problem-icon">📊</div>
+          <div class="problem-title">Dashboard Overload</div>
+          <div class="problem-desc">Too many dashboards producing information — but no clear decisions.</div>
+        </div>
+        <div class="problem-card">
+          <div class="problem-icon">🚫</div>
+          <div class="problem-title">Trust Deficit</div>
+          <div class="problem-desc">AI outputs lack explainability, reducing trust and adoption across teams.</div>
+        </div>
+        <div class="problem-card">
+          <div class="problem-icon">🐌</div>
+          <div class="problem-title">Slow Decisions</div>
+          <div class="problem-desc">Manual, slow decision-making cycles that can't keep pace with business speed.</div>
+        </div>
+      </div>
+      <div class="callout"><span class="arrow">→</span> Core Problem: Organizations don't lack data — they lack decision clarity</div>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 4 ===== -->
+  <div class="slide" data-slide="3">
+    <div class="orb orb-cyan" style="top:-80px;right:-60px;"></div>
+    <div class="slide-inner">
+      <div class="slide-label">Our Approach</div>
+      <h2>Bridging the gap between<br><span>data and action</span></h2>
+      <div class="two-col">
+        <ul class="bullets">
+          <li>Understands business queries in natural language, no code required</li>
+          <li>Applies business rules, KPIs and organizational context automatically</li>
+          <li>Uses AI to reason deeply, not just analyze surface-level patterns</li>
+          <li>Converts insights directly into decisions and executable actions</li>
+        </ul>
+        <div style="display:flex;flex-direction:column;gap:14px;justify-content:center;">
+          <div class="card" style="border-color:rgba(59,130,246,0.3);">
+            <div class="card-icon">💬</div>
+            <div class="card-title">Natural Language Interface</div>
+            <div class="card-desc">Ask business questions in plain English — get decisions back.</div>
+          </div>
+          <div class="card" style="border-color:rgba(6,182,212,0.3);">
+            <div class="card-icon">🧠</div>
+            <div class="card-title">Reasoning Engine</div>
+            <div class="card-desc">Multi-agent AI that thinks through decisions with full explainability.</div>
+          </div>
+        </div>
+      </div>
+      <div class="callout"><span class="arrow">→</span> We don't just show data — we drive decisions</div>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 5 ===== -->
+  <div class="slide" data-slide="4">
+    <div class="orb orb-blue" style="top:-100px;left:-60px;"></div>
+    <div class="orb orb-cyan" style="bottom:-80px;right:-80px;"></div>
+    <div class="slide-inner">
+      <div class="slide-label">Core Engine</div>
+      <h2><span>Nexus</span> — Where Decisions Are Made</h2>
+      <div class="two-col">
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <p class="subtitle" style="font-size:0.95rem;">Nexus is the central decision engine — the user-facing intelligence hub that interprets, reasons, and delivers.</p>
+          <ul class="bullets">
+            <li>Interprets business queries in context</li>
+            <li>Applies multi-agent reasoning pipelines</li>
+            <li>Generates explainable, trusted insights</li>
+            <li>Recommends concrete next actions</li>
+            <li>Triggers automated execution workflows</li>
+          </ul>
+        </div>
+        <div class="card" style="padding:30px;border-color:rgba(59,130,246,0.35);display:flex;flex-direction:column;gap:18px;justify-content:center;">
+          <div style="font-family:'Syne',sans-serif;font-size:2.5rem;font-weight:800;color:#3b82f6;text-align:center;text-shadow:0 0 30px rgba(59,130,246,0.5);">NEXUS</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;justify-content:space-between;padding:8px 14px;background:rgba(59,130,246,0.08);border-radius:8px;font-size:0.83rem;color:#93c5fd;">
+              <span>Query Interpretation</span><span>✓</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 14px;background:rgba(59,130,246,0.08);border-radius:8px;font-size:0.83rem;color:#93c5fd;">
+              <span>Multi-Agent Reasoning</span><span>✓</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 14px;background:rgba(59,130,246,0.08);border-radius:8px;font-size:0.83rem;color:#93c5fd;">
+              <span>Explainable Insights</span><span>✓</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 14px;background:rgba(59,130,246,0.08);border-radius:8px;font-size:0.83rem;color:#93c5fd;">
+              <span>Action Execution</span><span>✓</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 6 ===== -->
+  <div class="slide" data-slide="5">
+    <div class="orb orb-cyan" style="top:-80px;right:-60px;"></div>
+    <div class="slide-inner">
+      <div class="slide-label">Intelligence Layer</div>
+      <h2><span>Neuron</span> — How the System Thinks</h2>
+      <div class="two-col">
+        <div class="card" style="padding:30px;border-color:rgba(6,182,212,0.35);display:flex;flex-direction:column;gap:18px;justify-content:center;">
+          <div style="font-family:'Syne',sans-serif;font-size:2.5rem;font-weight:800;color:#06b6d4;text-align:center;text-shadow:0 0 30px rgba(6,182,212,0.5);">NEURON</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;justify-content:space-between;padding:8px 14px;background:rgba(6,182,212,0.08);border-radius:8px;font-size:0.83rem;color:#67e8f9;">
+              <span>Business Rules & KPIs</span><span>✓</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 14px;background:rgba(6,182,212,0.08);border-radius:8px;font-size:0.83rem;color:#67e8f9;">
+              <span>AI Behavior & Logic</span><span>✓</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 14px;background:rgba(6,182,212,0.08);border-radius:8px;font-size:0.83rem;color:#67e8f9;">
+              <span>Prompt Templates</span><span>✓</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 14px;background:rgba(6,182,212,0.08);border-radius:8px;font-size:0.83rem;color:#67e8f9;">
+              <span>Global Memory & Context</span><span>✓</span>
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px;justify-content:center;">
+          <p class="subtitle" style="font-size:0.95rem;">Neuron is the intelligence configuration layer — it ensures the AI understands <em>business meaning</em>, not just raw data.</p>
+          <ul class="bullets">
+            <li>Defines how the AI interprets business terminology</li>
+            <li>Configures KPI thresholds and business rules</li>
+            <li>Manages prompt engineering and AI behavior</li>
+            <li>Maintains persistent memory and business context</li>
+          </ul>
+          <div class="callout"><span class="arrow">→</span> Neuron = How the system "thinks"</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 7 ===== -->
+  <div class="slide" data-slide="6">
+    <div class="orb orb-indigo" style="bottom:-80px;left:-60px;"></div>
+    <div class="slide-inner">
+      <div class="slide-label">Governance Layer</div>
+      <h2><span>Naper</span> — How the System Runs</h2>
+      <div class="two-col">
+        <div style="display:flex;flex-direction:column;gap:14px;justify-content:center;">
+          <p class="subtitle" style="font-size:0.95rem;">Naper is the control and execution layer — providing enterprise-grade reliability, security, and scalability.</p>
+          <ul class="bullets">
+            <li>Role-based access control (RBAC) for all users</li>
+            <li>AI agent hosting and lifecycle management</li>
+            <li>API orchestration across integrations</li>
+            <li>Security enforcement and audit logging</li>
+            <li>Workspace isolation across tenants</li>
+          </ul>
+          <div class="callout"><span class="arrow">→</span> Naper = How the system "runs"</div>
+        </div>
+        <div class="card" style="padding:30px;border-color:rgba(129,140,248,0.35);display:flex;flex-direction:column;gap:18px;justify-content:center;">
+          <div style="font-family:'Syne',sans-serif;font-size:2.5rem;font-weight:800;color:#818cf8;text-align:center;text-shadow:0 0 30px rgba(129,140,248,0.5);">NAPER</div>
+          <div style="display:flex;flex-direction:column;gap:10px;">
+            <div style="display:flex;justify-content:space-between;padding:8px 14px;background:rgba(129,140,248,0.08);border-radius:8px;font-size:0.83rem;color:#c7d2fe;">
+              <span>RBAC & Access Control</span><span>✓</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 14px;background:rgba(129,140,248,0.08);border-radius:8px;font-size:0.83rem;color:#c7d2fe;">
+              <span>Agent Hosting</span><span>✓</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 14px;background:rgba(129,140,248,0.08);border-radius:8px;font-size:0.83rem;color:#c7d2fe;">
+              <span>API Orchestration</span><span>✓</span>
+            </div>
+            <div style="display:flex;justify-content:space-between;padding:8px 14px;background:rgba(129,140,248,0.08);border-radius:8px;font-size:0.83rem;color:#c7d2fe;">
+              <span>Security & Audit Logs</span><span>✓</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 8 ===== -->
+  <div class="slide" data-slide="7">
+    <div class="orb orb-blue" style="top:-60px;right:-80px;"></div>
+    <div class="slide-inner">
+      <div class="slide-label">End-to-End Flow</div>
+      <h2>How It All <span>Works Together</span></h2>
+      <div class="flow" style="margin:4px 0 10px;">
+        <div class="flow-step">
+          <div class="flow-box" style="background:rgba(255,255,255,0.04);">👤 User</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="flow-box highlight">NEXUS</div>
+          <div style="font-size:0.72rem;color:var(--muted);text-align:center;margin-top:4px;">Interface</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="flow-box" style="border-color:rgba(129,140,248,0.4);color:#a5b4fc;">NAPER</div>
+          <div style="font-size:0.72rem;color:var(--muted);text-align:center;margin-top:4px;">Validates</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="flow-box" style="border-color:rgba(6,182,212,0.4);color:#67e8f9;">NEURON</div>
+          <div style="font-size:0.72rem;color:var(--muted);text-align:center;margin-top:4px;">Reasons</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="flow-box" style="border-color:rgba(129,140,248,0.4);color:#a5b4fc;">NAPER</div>
+          <div style="font-size:0.72rem;color:var(--muted);text-align:center;margin-top:4px;">Executes</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="flow-box highlight">NEXUS</div>
+          <div style="font-size:0.72rem;color:var(--muted);text-align:center;margin-top:4px;">Delivers</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="flow-box" style="border-color:rgba(34,197,94,0.4);color:#4ade80;">🚀 Action</div>
+        </div>
+      </div>
+      <div class="numbered-flow">
+        <div class="nf-step"><div class="nf-num">1</div><div class="nf-content"><div class="nf-title">User submits query via Nexus</div><div class="nf-desc">Natural language business question or decision request</div></div></div>
+        <div class="nf-step"><div class="nf-num">2</div><div class="nf-content"><div class="nf-title">Naper validates access & triggers AI agents</div><div class="nf-desc">RBAC enforcement, workspace isolation, agent orchestration</div></div></div>
+        <div class="nf-step"><div class="nf-num">3</div><div class="nf-content"><div class="nf-title">Neuron applies business logic & intelligence</div><div class="nf-desc">KPIs, rules, context, and memory applied to reasoning</div></div></div>
+        <div class="nf-step"><div class="nf-num">4</div><div class="nf-content"><div class="nf-title">Nexus delivers insights, decisions & actions</div><div class="nf-desc">Explainable output with recommended next steps and execution</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 9 ===== -->
+  <div class="slide" data-slide="8">
+    <div class="orb orb-cyan" style="bottom:-80px;right:-60px;"></div>
+    <div class="slide-inner">
+      <div class="slide-label">Platform Capabilities</div>
+      <h2>Not just intelligence —<br><span>actionable intelligence</span></h2>
+      <div class="cap-grid">
+        <div class="cap-item">
+          <div class="cap-icon">🤖</div>
+          <div><div class="cap-name">Multi-Agent Reasoning</div><div class="cap-sub">Coordinated AI agents tackle complex business decisions collaboratively</div></div>
+        </div>
+        <div class="cap-item">
+          <div class="cap-icon">🛡️</div>
+          <div><div class="cap-name">Trust Score & XAI</div><div class="cap-sub">Every decision comes with a trust score and full explainability</div></div>
+        </div>
+        <div class="cap-item">
+          <div class="cap-icon">⚡</div>
+          <div><div class="cap-name">Real-Time Processing</div><div class="cap-sub">Live data ingestion and immediate decision generation</div></div>
+        </div>
+        <div class="cap-item">
+          <div class="cap-icon">💬</div>
+          <div><div class="cap-name">Conversational Interface</div><div class="cap-sub">Natural language queries — no SQL, no dashboards required</div></div>
+        </div>
+        <div class="cap-item">
+          <div class="cap-icon">📈</div>
+          <div><div class="cap-name">KPI-Driven Insights</div><div class="cap-sub">All intelligence aligned to your business KPIs and metrics</div></div>
+        </div>
+        <div class="cap-item">
+          <div class="cap-icon">🔔</div>
+          <div><div class="cap-name">Action & Alert Engine</div><div class="cap-sub">Automated alerts and execution triggered by decision thresholds</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 10 ===== -->
+  <div class="slide" data-slide="9">
+    <div class="orb orb-indigo" style="top:-80px;left:-60px;"></div>
+    <div class="slide-inner">
+      <div class="slide-label">Market Position</div>
+      <h2>Where Netigen AI <span>Fills the Gap</span></h2>
+      <div class="compare">
+        <div class="compare-col others">
+          <div class="compare-label">BI Tools</div>
+          <div class="compare-title">📊 Show Data</div>
+          <div class="compare-item"><span class="tag yes">✓</span>Visualize metrics</div>
+          <div class="compare-item"><span class="tag yes">✓</span>Historical trends</div>
+          <div class="compare-item"><span class="tag no">✗</span>Make decisions</div>
+          <div class="compare-item"><span class="tag no">✗</span>Ensure execution</div>
+          <div class="compare-item"><span class="tag no">✗</span>Trust & reasoning</div>
+        </div>
+        <div class="compare-col others">
+          <div class="compare-label">AI / Forecasting Tools</div>
+          <div class="compare-title">🔮 Give Answers</div>
+          <div class="compare-item"><span class="tag yes">✓</span>Predict trends</div>
+          <div class="compare-item"><span class="tag yes">✓</span>Generate insights</div>
+          <div class="compare-item"><span class="tag no">✗</span>Take decisions</div>
+          <div class="compare-item"><span class="tag no">✗</span>Ensure execution</div>
+          <div class="compare-item"><span class="tag no">✗</span>Business context</div>
+        </div>
+        <div class="compare-col netigen">
+          <div class="compare-label">Netigen AI</div>
+          <div class="compare-title">⚡ Drive Decisions</div>
+          <div class="compare-item"><span class="tag yes">✓</span>Visualize & predict</div>
+          <div class="compare-item"><span class="tag yes">✓</span>Reason & explain</div>
+          <div class="compare-item"><span class="tag yes">✓</span>Take decisions</div>
+          <div class="compare-item"><span class="tag yes">✓</span>Ensure execution</div>
+          <div class="compare-item"><span class="tag yes">✓</span>Full trust + context</div>
+        </div>
+      </div>
+      <div class="callout"><span class="arrow">→</span> "We don't stop at insights — we enable decisions and execution."</div>
+    </div>
+  </div>
+
+  <!-- ===== SLIDE 11 ===== -->
+  <div class="slide" data-slide="10">
+    <div class="orb orb-blue" style="top:-60px;right:-80px;"></div>
+    <div class="orb orb-cyan" style="bottom:-80px;left:-60px;"></div>
+    <div class="slide-inner" style="align-items:center;text-align:center;gap:32px;">
+      <div class="slide-label" style="justify-content:center;">Final Positioning</div>
+      <h2>A Full-Stack<br><span>Decision Intelligence System</span></h2>
+      <div class="pillars">
+        <div class="pillar pillar-neuron">
+          <div class="pillar-badge">NEURON</div>
+          <div class="pillar-role">Intelligence Layer</div>
+          <ul>
+            <li>Defines AI behavior & logic</li>
+            <li>Configures KPIs & rules</li>
+            <li>Maintains business context</li>
+          </ul>
+        </div>
+        <div class="pillar pillar-naper">
+          <div class="pillar-badge">NAPER</div>
+          <div class="pillar-role">Governance Layer</div>
+          <ul>
+            <li>Governs access & security</li>
+            <li>Runs AI agents at scale</li>
+            <li>Orchestrates execution</li>
+          </ul>
+        </div>
+        <div class="pillar pillar-nexus">
+          <div class="pillar-badge">NEXUS</div>
+          <div class="pillar-role">Decision Layer</div>
+          <ul>
+            <li>Delivers decisions to users</li>
+            <li>Explainable & trustworthy</li>
+            <li>Triggers real-world actions</li>
+          </ul>
+        </div>
+      </div>
+      <div class="closing-line">
+        Netigen AI transforms data into decisions — and ensures those decisions drive real business impact.
+      </div>
+    </div>
+  </div>
+
+</div><!-- /deck -->
+
+<!-- Nav -->
+<div class="nav">
+  <button class="nav-btn" id="prevBtn" onclick="changeSlide(-1)" disabled>‹</button>
+  <div class="nav-dots" id="navDots"></div>
+  <span class="slide-counter" id="counter">1 / 11</span>
+  <button class="nav-btn" id="nextBtn" onclick="changeSlide(1)">›</button>
+</div>
+
+<div class="progress-bar">
+  <div class="progress-fill" id="progressFill"></div>
+</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const total = slides.length;
+  let current = 0;
+
+  // Build dots
+  const dotsEl = document.getElementById('navDots');
+  for (let i = 0; i < total; i++) {
+    const d = document.createElement('div');
+    d.className = 'nav-dot' + (i === 0 ? ' active' : '');
+    d.onclick = () => goTo(i);
+    dotsEl.appendChild(d);
+  }
+
+  function goTo(n) {
+    slides[current].classList.remove('active');
+    slides[current].classList.add('exit');
+    setTimeout(() => slides[current < n ? current : n + (n < current ? 0 : 0)].classList.remove('exit'), 600);
+    const oldCurrent = current;
+    current = n;
+    slides[current].classList.add('active');
+    setTimeout(() => slides[oldCurrent].classList.remove('exit'), 650);
+    updateUI();
+  }
+
+  function changeSlide(dir) {
+    const next = current + dir;
+    if (next < 0 || next >= total) return;
+    goTo(next);
+  }
+
+  function updateUI() {
+    document.querySelectorAll('.nav-dot').forEach((d, i) => {
+      d.classList.toggle('active', i === current);
+    });
+    document.getElementById('counter').textContent = `${current + 1} / ${total}`;
+    document.getElementById('slideNumBadge').textContent = String(current + 1).padStart(2, '0') + ' / ' + String(total).padStart(2, '0');
+    document.getElementById('prevBtn').disabled = current === 0;
+    document.getElementById('nextBtn').disabled = current === total - 1;
+    document.getElementById('progressFill').style.width = `${((current + 1) / total) * 100}%`;
+  }
+
+  updateUI();
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown' || e.key === ' ') { e.preventDefault(); changeSlide(1); }
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')                    { e.preventDefault(); changeSlide(-1); }
+    if (e.key === 'f' || e.key === 'F') toggleFullscreen();
+    if (e.key === 'Escape' && document.fullscreenElement) document.exitFullscreen();
+  });
+
+  // Touch swipe
+  let touchStartX = 0;
+  document.addEventListener('touchstart', e => { touchStartX = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 50) changeSlide(dx < 0 ? 1 : -1);
+  }, { passive: true });
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen();
+    }
+  }
+</script>
+</body>
+</html>
